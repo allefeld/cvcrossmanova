@@ -1,6 +1,10 @@
 ---
 references:
 - id: allefeld2014
+  accessed:
+    - year: 2019
+      month: 9
+      day: 21
   author:
     - family: Allefeld
       given: Carsten
@@ -20,6 +24,10 @@ references:
   volume: '89'
 
 - id: allefeld2016
+  accessed:
+    - year: 2019
+      month: 9
+      day: 21
   author:
     - family: Allefeld
       given: Carsten
@@ -40,7 +48,41 @@ references:
   type: article-journal
   volume: '141'
 
+- id: diedrichsen2017
+  accessed:
+    - year: 2024
+      month: 9
+      day: 12
+  author:
+    - family: Diedrichsen
+      given: Jörn
+    - family: Kriegeskorte
+      given: Nikolaus
+  container-title: PLOS Computational Biology
+  DOI: 10.1371/journal.pcbi.1005508
+  editor:
+    - family: Cichy
+      given: Radoslaw
+  ISSN: 1553-7358
+  issue: '4'
+  issued:
+    - year: 2017
+      month: 4
+      day: 24
+  language: en
+  page: e1005508
+  title: >-
+    Representational models: A common framework for understanding encoding,
+    pattern-component, and representational-similarity analysis
+  type: article-journal
+  URL: https://dx.plos.org/10.1371/journal.pcbi.1005508
+  volume: '13'
+
 - id: dwass1957
+  accessed:
+    - year: 2023
+      month: 7
+      day: 7
   author:
     - family: Dwass
       given: Meyer
@@ -55,6 +97,10 @@ references:
   volume: '28'
 
 - id: ernst2004
+  accessed:
+    - year: 2019
+      month: 9
+      day: 22
   author:
     - family: Ernst
       given: Michael D.
@@ -71,6 +117,10 @@ references:
   volume: '19'
 
 - id: haxby2001
+  accessed:
+    - year: 2019
+      month: 9
+      day: 22
   author:
     - family: Haxby
       given: James V.
@@ -100,6 +150,10 @@ references:
   volume: '293'
 
 - id: kappenman2021
+  accessed:
+    - year: 2023
+      month: 10
+      day: 25
   author:
     - family: Kappenman
       given: Emily S.
@@ -122,7 +176,99 @@ references:
   type: article-journal
   volume: '225'
 
+- id: kessy2018
+  accessed:
+    - year: 2019
+      month: 9
+      day: 21
+  author:
+    - family: Kessy
+      given: Agnan
+    - family: Lewin
+      given: Alex
+    - family: Strimmer
+      given: Korbinian
+  container-title: The American Statistician
+  DOI: 10.1080/00031305.2016.1277159
+  ISSN: 0003-1305, 1537-2731
+  issue: '4'
+  issued:
+    - year: 2018
+      month: 10
+      day: 2
+  language: en
+  page: 309-314
+  title: Optimal whitening and decorrelation
+  type: article-journal
+  URL: http://arxiv.org/abs/1512.00809
+  volume: '72'
+
+- id: kriegeskorte2021
+  accessed:
+    - year: 2024
+      month: 9
+      day: 9
+  author:
+    - family: Kriegeskorte
+      given: Nikolaus
+    - family: Wei
+      given: Xue-Xin
+  container-title: Nature Reviews Neuroscience
+  DOI: 10.1038/s41583-021-00502-3
+  ISSN: 1471-003X, 1471-0048
+  issue: '11'
+  issued:
+    - year: 2021
+      month: 11
+  language: en
+  page: 703-718
+  title: Neural tuning and representational geometry
+  type: article-journal
+  URL: https://www.nature.com/articles/s41583-021-00502-3
+  volume: '22'
+
+- id: moschopoulos1985
+  accessed:
+    - year: 2024
+      month: 9
+      day: 2
+  author:
+    - family: Moschopoulos
+      given: P. G.
+  container-title: Annals of the Institute of Statistical Mathematics
+  DOI: 10.1007/BF02481123
+  ISSN: 0020-3157, 1572-9052
+  issue: '3'
+  issued:
+    - year: 1985
+      month: 12
+  language: en
+  license: http://www.springer.com/tdm
+  page: 541-544
+  title: The distribution of the sum of independent gamma random variables
+  type: article-journal
+  URL: http://link.springer.com/10.1007/BF02481123
+  volume: '37'
+
+- id: press2005
+  author:
+    - family: Press
+      given: S. James
+  edition: '2'
+  issued:
+    - year: 2005
+  language: en-US
+  publisher: Dover
+  title: >-
+    Applied multivariate analysis using Bayesian and frequentist methods of
+    inference
+  type: book
+
 - id: schaefer2005
+  accessed:
+    - year: 2019
+      month: 9
+      day: 22
   author:
     - family: Schäfer
       given: Juliane
@@ -141,4 +287,68 @@ references:
     implications for functional genomics
   type: article-journal
   volume: '4'
+
+- id: seber2003
+  author:
+    - family: Seber
+      given: George Arthur Frederick
+    - family: Lee
+      given: Alan J.
+  collection-title: Wiley series in probability and statistics
+  edition: '2'
+  event-place: Hoboken (N.J.)
+  ISBN: 978-0-471-41540-4
+  issued:
+    - year: 2003
+  language: eng
+  publisher: Wiley
+  publisher-place: Hoboken (N.J.)
+  title: Linear regression analysis
+  type: book
+
+- id: stone1974
+  author:
+    - family: Stone
+      given: M.
+  container-title: Journal of the Royal Statistical Society. Series B (Methodological)
+  issue: '2'
+  issued:
+    - year: 1974
+  language: en
+  page: 111-147
+  title: Cross-validatory choice and assessment of statistical predictions
+  type: article-journal
+  URL: http://www.jstor.org/stable/2984809
+  volume: '36'
+
+- id: user2252562021
+  accessed:
+    - year: 2024
+      month: 8
+      day: 27
+  author:
+    - literal: user225256
+  container-title: Cross Validated
+  genre: answer
+  issued:
+    - year: 2021
+  title: Distribution of ⟨*x*²,*a*⟩ where *x* is a random direction?
+  type: post
+  URL: https://stats.stackexchange.com/q/532222
+
+- id: vonrosen1988
+  author:
+    - family: Rosen
+      given: Dietrich
+      non-dropping-particle: von
+  container-title: Scandinavian Journal of Statistics
+  issue: '2'
+  issued:
+    - year: 1988
+  language: en
+  page: 97-109
+  title: Moments for the inverted Wishart distribution
+  type: article-journal
+  URL: https://www.jstor.org/stable/4616090
+  volume: '15'
 ...

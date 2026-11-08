@@ -1,0 +1,23 @@
+[project]
+name = "cvcrossmanova-docs"
+version = "0"
+description = "Environment for executing Matlab code when rendering the documentation"
+requires-python = "==3.12.*"
+dependencies = [
+    "mkernel @ git+https://github.com/allefeld/mkernel.git",
+    # Must match the Matlab release: R2025a is 25.1.
+    "matlabengine==25.1.*",
+    # Needed by Quarto to run the kernel.
+    "pyyaml",
+    "nbformat",
+    "nbclient",
+    # Needed by Quarto for `execute: cache: true` in `_quarto.yml`.
+    "jupyter-cache",
+]
+
+[tool.uv]
+package = false
+
+# The matlabengine build has to find the Matlab installation.
+[tool.uv.extra-build-variables]
+matlabengine = { LD_LIBRARY_PATH = "/opt/MATLAB/R2025a/bin/glnxa64" }

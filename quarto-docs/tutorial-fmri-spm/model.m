@@ -119,6 +119,6 @@ end
 
 %%
 
-% <!-- Copyright © 2023 Carsten Allefeld
+% <!-- Copyright © 2023–24 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later -->
 

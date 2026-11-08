@@ -28,14 +28,6 @@ set -e              # abort immediately upon SIGINT
 
 
 echo
-echo "––– Update bibliography from Zotero ––––––––––––––––––––––––––––––––––––"
-echo
-curl -s "http://127.0.0.1:23119/better-bibtex/export/collection?/1/cvcrossmanova.yaml" -o bibliography.yaml
-if [ $? -ne 0 ]; then
-  echo "Warning: Zotero does not appear to be running."
-fi
-
-echo
 echo "––– Deleting caches and output -––––––––––––––––––––––––––––––––––––––––"
 echo
 
@@ -53,8 +45,8 @@ echo
 echo "––– Rendering with Quarto ––––––––––––––––––––––––––––––––––––––––––––––"
 echo
 
-# "quarto render" command. This version runs the command in a micromamba environment "std" in which the the MKernel Jupyter kernel is installed.
-Q="micromamba run -n std quarto render"
+# "quarto render" command. This version runs the command in the uv environment defined by `pyproject.toml`, in which the MKernel Jupyter kernel is installed.
+Q="uv run quarto render"
 
 for T in ${TARGETS[@]}
 do

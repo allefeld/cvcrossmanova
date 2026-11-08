@@ -3,3 +3,7 @@ tutorial-fmri-spm/subj*
 *.ps
 .quarto/
 .jupyter_cache/
+.venv/
+update-bib.sh
+
+**/*.quarto_ipynb

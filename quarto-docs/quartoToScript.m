@@ -8,7 +8,10 @@ function quartoToScript
 % is read and cells written to a script file.
 
 % get notebook corresponding to document
-notebooks = dir("*ipynb");
+% Quarto creates notebooks for all documents in the directory at the same
+% time, and may append a number to the extension.
+[~, name, ~] = fileparts(getenv("QUARTO_DOCUMENT_FILE"));
+notebooks = dir(name + ".quarto_ipynb*");
 [~, ind] = max([notebooks.datenum]);
 filename = notebooks(ind).name;
 nb = jsondecode(fileread(filename));
@@ -18,7 +21,6 @@ wd = pwd();
 reldir = wd(strfind(wd, "quarto-docs") : end);
 
 % transform notebook to m-script
-[~, name, ~] = fileparts(filename);
 fid = fopen(name + ".m", "w");
 for i = 1 : numel(nb.cells)
     cell_type = nb.cells{i}.cell_type;
