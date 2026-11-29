@@ -3,4 +3,5 @@ scratch*
 /.luarc.json
 /.directory
 /CLAUDE.md
-/NEXT-STEPS.md
+/notes/
+/tests/
