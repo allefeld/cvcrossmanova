@@ -13,39 +13,30 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
     properties
         modeledData     % data and design information, `ModeledData` object
         analyses        % analysis specifications, cell array of `Analysis` objects
-        lambda          % amount of shrinkage regularization
         nAnalyses       % number of analyses
     end
 
     methods
 
-        function obj = CvCrossManova(modeledData, analyses, nvargs)
+        function obj = CvCrossManova(modeledData, analyses)
             % create `CvCrossManova` object
             %
-            % ccm = CvCrossManova(modeledData, analyses, lambda = 1e-8)
+            % ccm = CvCrossManova(modeledData, analyses)
             %
             % `modeledData` is a `ModeledData` object encapsulating data
             % and design matrices for multiple sessions.
             %
             % `analyses` is a cell array of `Analysis` objects specifying
             % analyses.
-            %
-            % The optional `lambda` (from 0 to 1) controls the amount of
-            % shrinkage regularization applied to the estimate of the error
-            % covariance matrix. It should usually be kept at its default
-            % value.
-
 
             arguments
                 modeledData    (1, 1)  ModeledData
                 analyses       (:, :)  cell
-                nvargs.lambda  (1, 1)  double  = 1e-8
             end
 
             % store arguments
             obj.modeledData = modeledData;
             obj.analyses = analyses(:) .';
-            obj.lambda = nvargs.lambda;
 
             % determine number of analyses
             obj.nAnalyses = numel(analyses);
@@ -57,21 +48,29 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
             % check estimability of contrasts w.r.t. design matrices
             [estimability, problems] = obj.checkEstimability();
             if problems
-                warning("Some contrasts are not estimable.")
+                warning("CCM:notEstimable", "Some contrasts are not estimable.")
                 fprintf("Estimability:\n")
                 disp(estimability)
             end
         end
 
-        function Ds = runAnalyses(obj, vi)
+        function Ds = runAnalyses(obj, vi, nvargs)
             % run analyses on (a subset of) the dependent variables
             %
-            % Ds = ccm.runAnalyses(vi)
-            % Ds = ccm.runAnalyses()
+            % Ds = ccm.runAnalyses(vi, lambda = 1e-8)
+            % Ds = ccm.runAnalyses(lambda = 1e-8)
             %
             % `vi` specifies the variables to be included in the analysis,
             % as column indices into the data matrices `Ys` of
             % `modeledData`. If omitted, all variables are included.
+            %
+            % The optional `lambda` (from 0 to 1) controls the amount of
+            % shrinkage regularization applied to the estimate of the error
+            % covariance matrix. The small default value of 10^−8^ is
+            % intended to ensure numerical stability, but a
+            % larger value may give better results. To estimate the
+            % optimal value, use the method `optimizeLambda` with the same
+            % parameter `vi`.
             %
             % `Ds` is a cell array of analysis results where each cell
             % corresponds to a cell of `analyses`, either a scalar value or
@@ -83,58 +82,61 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
             % To determine how many values will be included in each of the
             % cells of `Ds` before actually running the analyses, e.g. for
             % preallocation, use the method `nResults`.
+            %
+            % Throws `CCM:insufficientDf` if the total residual degrees of
+            % freedom ∑f are at most p + 3, where p is the number of
+            % variables.
 
-            if nargin < 2
-                vi = 1 : obj.modeledData.p;
-            else
-                vi = vi(:).';
+            arguments
+                obj                    CvCrossManova
+                vi             (:, :)  double         = 1 : obj.modeledData.p
+                nvargs.lambda  (1, 1)  double         = 1e-8
             end
 
             % short names to simplify code
             md = obj.modeledData;
             m = md.m;
+            lambda = nvargs.lambda;
 
-            % estimate error covariance matrix Sigma
+            % check degrees of freedom
+            if sum(md.fs) - numel(vi) - 3 <= 0
+                error("CCM:insufficientDf", ...
+                    "Too many variables (%d) for the " ...
+                     + "residual degrees of freedom (%d).", ...
+                    numel(vi), sum(md.fs))
+            end
+
+            % pre-compute inner products
             hXiXis = 0;
             for k = 1 : m
                 x = md.hXis{k}(:, vi);      % faster if in variable
                 hXiXis = hXiXis + x' * x;
             end
+
+            % estimate error covariance matrix Sigma
             % We estimate such that the inverse is an unbiased estimator
             % of the inverse of the true error covariance matrix.
             hSigma = hXiXis / (sum(md.fs) - numel(vi) - 1);
 
             % regularization target: scaled identity matrix
-            hSigmaTarget = eye(numel(vi)) * mean(diag(hXiXis)) / (sum(md.fs) - 2);
+            hSigmaTar = eye(numel(vi)) * mean(diag(hXiXis)) / (sum(md.fs) - 2);
             % Because in this case the inverse is the element-wise and
             % therefore 1-dimensional inverse, the correction to the
             % degrees of freedom, − p − 1, becomes − 2.
-            % The scaled identity matrix can be seen as implementing a
-            % Euclidean metric, because it preserves angles and relative
-            % distances in original data space. Apart from regularization,
-            % this is useful if the user intends to test orthogonality in
-            % that space.
             clear hXiXis                % release memory
 
             % regularize towards target
-            hSigma = (1 - obj.lambda) * hSigma + obj.lambda * hSigmaTarget;
+            hSigma = (1 - lambda) * hSigma + lambda * hSigmaTar;
             % The regularization parameter lambda interpolates between the
-            % proper (lambda = 0) and the scaled-identity estimate (lambda
-            % = 1).
-            clear hSigmaTarget          % release memory
-
-            % check condition number
-            cond_hSigma = cond(hSigma);
-            if cond_hSigma > 1000
-                warning("CCM:invertibility", ...
-                    "Spatial whitening may be unreliable " ...
-                    + "(cond = %g); choose lambda larger than %g.", ...
-                    cond_hSigma, obj.lambda)
-            end
+            % full (lambda = 0) and scaled-identity estimates (lambda = 1).
+            clear hSigmaTar          % release memory
 
             % extract parameter estimates for specified variables and
             % spatially pre-whiten them by dividing by the Cholesky factor
             % of Sigma
+            % upper-triangular R = chol(Σ), Σ = R' R
+            % Σ⁻¹ = (R' R)⁻¹ = R⁻¹ R'⁻¹
+            % B Σ⁻¹ B' = B R⁻¹ R'⁻¹ B' = (B R⁻¹) (B R⁻¹)'
             chol_hSigma = chol(hSigma);
             hBs = cell(1, m);
             for k = 1 : m
@@ -191,20 +193,18 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
             end
         end
 
-        function [ol, MSE] = optimizeLambda(obj, vi)
+        function lambda = optimizeLambda(obj, vi)
             % optimize regularization parameter for (a subset of) the dependent variables
             %
-            % [ol, MSE] = ccm.optimizeLambda(vi)
-            % [ol, MSE] = ccm.optimizeLambda()
+            % lambda = ccm.optimizeLambda(vi)
+            % lambda = ccm.optimizeLambda()
             %
             % `vi` specifies the variables to be included in the analysis,
             % as column indices into the data matrices `Ys` of
             % `modeledData`. If omitted, all variables are included.
             %
-            % `ol` is the optimal shrinkage regularization parameter
-            % `lambda`, a number between 0 and 1.
-            %
-            % `MSE` is the mean squared error of whitening at `ol`.
+            % `lambda` is the optimal shrinkage regularization parameter, a
+            % number between 0 and 1.
             %
             % The optimal value is determined via leave-one-session-out
             % cross-validation. The error covariance matrix is estimated
@@ -212,24 +212,35 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
             % whitened using a regularized version of the former. The
             % deviation from the optimal result, the identity matrix, is
             % quantified by the squared error, averaged across matrix
-            % elements and cross-validation folds. The regularization
+            % elements and cross-validation folds (MSE). The regularization
             % parameter is chosen such that the mean squared error is
             % minimal. Because the 'training' error covariance matrix used
             % for whitening is calculated from less than the full number of
-            % samples, `ol` will likely overestimate the optimum for the
+            % samples, `lambda` will likely overestimate the optimum for the
             % actual analysis.
+            %
+            % Throws `CCM:insufficientDf` if the total residual degrees of
+            % freedom for training ∑f − max(f) are at most p + 3, where p
+            % is the number of variables.
 
-            if nargin < 2
-                vi = 1 : obj.modeledData.p;
-            else
-                vi = vi(:).';
+            arguments
+                obj                    CvCrossManova
+                vi             (:, :)  double         = 1 : obj.modeledData.p
             end
 
             % short names to simplify code
             md = obj.modeledData;
             m = md.m;
 
-            % compute inner products
+            % check degrees of freedom
+            if sum(md.fs) - max(md.fs) - numel(vi) - 3 <= 0
+                error("CCM:insufficientDf", ...
+                    "Too many variables (%d) for the " ...
+                    + "residual degrees of freedom (%d).", ...
+                    numel(vi), sum(md.fs) - max(md.fs))
+            end
+
+            % pre-compute inner products
             hXiXis = cell(1, m);
             for k = 1 : m
                 x = md.hXis{k}(:, vi);      % faster if in variable
@@ -239,7 +250,7 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
             % pre-compute 'training' error variance, regularization target,
             % and 'validation' error variance for each fold
             hSigmaA = cell(1, m);
-            hSigmaATarget = cell(1, m);
+            hSigmaATar = cell(1, m);
             hSigmaB = cell(1, m);
             I = eye(numel(vi));
             for ll = 1 : m
@@ -248,15 +259,12 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
                 % 'training' error variance
                 % degrees of freedom for unbiased inverse
                 hXiXisA = sum(cat(3, hXiXis{A}), 3);
-                fA = sum(md.fs(A));
-                hSigmaA{ll} = hXiXisA / (fA - numel(vi) - 1);
+                hSigmaA{ll} = hXiXisA / (sum(md.fs(A)) - numel(vi) - 1);
                 % regularization target, scaled identity matrix
-                hSigmaATarget{ll} = I * mean(diag(hXiXisA)) / (fA - 2);
+                hSigmaATar{ll} = I * mean(diag(hXiXisA)) / (sum(md.fs(A)) - 2);
                 % 'validation' error variance
                 % degrees of freedom for unbiased estimate
-                hXiXisB = sum(cat(3, hXiXis{B}), 3);
-                fB = sum(md.fs(B));
-                hSigmaB{ll} = hXiXisB / fB;
+                hSigmaB{ll} = sum(cat(3, hXiXis{B}), 3) / sum(md.fs(B));
             end
 
             % objective function
@@ -264,20 +272,22 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
                 MSE = 0;
                 % leave-one-session-out cross-validation
                 for l = 1 : m
-                    % regularize 'training' error variance by lambda
-                    hSigmaAReg = (1 - lambda) * hSigmaA{l} + lambda * hSigmaATarget{l};
+                    % regularized 'training' error variance
+                    hSigmaAReg = (1 - lambda) * hSigmaA{l} + lambda * hSigmaATar{l};
                     % use it to whiten 'validation' error variance,
+                    % and compute error
                     cholhSigmaAReg = chol(hSigmaAReg);
-                    % and quantify error
-                    error = cholhSigmaAReg' \ hSigmaB{l} / cholhSigmaAReg - I;
-                    MSE = MSE + mean(error(:) .^ 2);  % equivalent to Frobenius norm
+                    e = cholhSigmaAReg' \ hSigmaB{l} / cholhSigmaAReg - I;
+                    % quantify error using MSE,
+                    % equivalent to squared Frobenius norm
+                    MSE = MSE + mean(e(:) .^ 2);
                 end
                 MSE = MSE / m;
             end
 
             % determine lambda optimal for whitening
             % by minimizing the objective function
-            [ol, MSE] = fminbnd(@MSEfun, 0, 1);
+            lambda = fminbnd(@MSEfun, 0, 1);
         end
 
         function nr = nResults(obj)
@@ -295,7 +305,7 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
         end
 
         function [estimability, problems] = checkEstimability(obj)
-            % check estimability of all contrasts  of all analyses in all sessions
+            % check estimability of all contrasts of all analyses in all sessions
             %
             % [estimability, problems] = ccm.checkEstimability()
             %
@@ -369,7 +379,6 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
                     str = str + sprintf("\n  %s", lines(j));
                 end
             end
-            str = str + sprintf("\n    lambda: %g", obj.lambda);
             % display information string
             disp(str)
         end
@@ -378,5 +387,5 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
 
 end
 
-% Copyright © 2016–24 Carsten Allefeld
+% Copyright © 2016–26 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later

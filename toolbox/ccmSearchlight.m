@@ -1,5 +1,4 @@
-function ccmSearchlight(modelDir, radius, analyses, ...
-    nvargs, nvargs_md, nvargs_ccm)
+function ccmSearchlight(modelDir, radius, analyses, nvargs)
 
 % run Cross-validated (Cross-) MANOVA on searchlight
 %
@@ -23,8 +22,10 @@ function ccmSearchlight(modelDir, radius, analyses, ...
 % be kept at its default value.
 %
 % The optional `lambda` (from 0 to 1) controls the amount of shrinkage
-% regularization applied to the estimate of the error covariance matrix. It
-% should usually be kept at its default value.
+% regularization applied to the estimate of the error covariance matrix. The
+% small default value of 10^−8^ is intended to ensure numerical
+% stability, but a larger value may give better results. Use the value
+% `NaN` for automatic estimation of the optimal value per searchlight.
 %
 % Analysis results are written to image files in the same directory
 % `modelDir`, with names of the form `spmD_A####_P####.nii`. The number
@@ -32,11 +33,12 @@ function ccmSearchlight(modelDir, radius, analyses, ...
 % indicates the permutation. Whether a result is an estimate of pattern
 % distinctness *D* or pattern stability *D*^×^ depends on the contrasts of
 % the corresponding analysis and the regressors involved in them.
-% 
+%
 % In addition, an image file `VPSL.nii` is written containing the numbers
 % of voxels for each searchlight, and a Matlab file
 % `ccmSearchlightParams.mat` is written containing a record of the analysis
-% parameters.
+% parameters. If the shrinkage parameters were automatically estimated,
+% they are written to an image file `lambda.nii`.
 %
 % The searchlight procedure includes a checkpointing mechanism:
 % Intermediate results are saved to a file `ccmsCheckpoint….mat`, where `…`
@@ -47,26 +49,34 @@ function ccmSearchlight(modelDir, radius, analyses, ...
 % identical. In particular, if the analysis includes randomly selected
 % permutations, make sure to initialize Matlab's random number generator
 % before the selection.
+%
+% Within the analysis mask, a value of `NaN` in `spmD_A####_P####.nii` or
+% `lambda.nii` means there was insufficient data for estimation or optimization.
+
 
 arguments
-    modelDir           (1, :)  char
-    radius             (1, 1)  double
-    analyses           (1, :)  cell
-    nvargs.mmUnits     (1, 1)  logical = false
-    nvargs_md.wf       (1, 1)  logical
-    nvargs_ccm.lambda  (1, 1)  double
+    modelDir        (1, :)  char
+    radius          (1, 1)  double
+    analyses        (1, :)  cell
+    nvargs.mmUnits  (1, 1)  logical  = false
+    nvargs.wf       (1, 1)  logical  = true
+    nvargs.lambda   (1, 1)  double   = 1e-8
 end
+
+if ~((nvargs.lambda >= 0 && nvargs.lambda <= 1) || isnan(nvargs.lambda))
+    error('CCM:invalidLambda', ...
+        'lambda must be a value between 0 and 1, or NaN.')
+end
+
 
 fprintf('\nccmSearchlight\n\n')
 
 % create ModeledData object encapsulating data and design matrices
-nvargs_md = namedargs2cell(nvargs_md);      % pass on wf
-[modeledData, misc] = ModeledData.fromSPM(modelDir, nvargs_md{:});
+[modeledData, misc] = ModeledData.fromSPM(modelDir, wf=nvargs.wf);
 
 % create CvCrossManova object implementing
 % Cross-validated (Cross-) MANOVA analysis
-nvargs_ccm = namedargs2cell(nvargs_ccm);    % pass on lambda
-ccm = CvCrossManova(modeledData, analyses, nvargs_ccm{:});
+ccm = CvCrossManova(modeledData, analyses);
 
 % for checkpointing, compute unique filename which encodes parameters:
 %   `modelDir`, `radius`, `analyses`, `wf`, `lambda`
@@ -78,7 +88,7 @@ params.radius = radius;
 params.analyses = analyses;
 params.mmUnits = nvargs.mmUnits;
 params.wf = misc.wf;
-params.lambda = ccm.lambda;
+params.lambda = nvargs.lambda;
 % encode parameters as string
 if ~exist('gencode.m', 'file')
     addpath(fullfile(spm('dir'), 'matlabbatch'))
@@ -108,9 +118,27 @@ fprintf('  running searchlight of radius %d %s (%d voxels)\n', ...
     radius, unit, nnz(PSL))
 fprintf('  intermediate results are saved to\n')
 fprintf('      %s\n', checkpoint)
-[res, ps] = runSearchlight(checkpoint, PSL, misc.mask, ccm);
+if ~isnan(nvargs.lambda)
+    fprintf('  lambda is %g\n', nvargs.lambda)
+else
+    fprintf('  lambda is automatically estimated\n')
+end
+[res, ps, lambdas] = runSearchlight(checkpoint, PSL, misc.mask, ccm, nvargs.lambda);
 nResults = ccm.nResults;
 clear ccm        % release memory
+if isnan(nvargs.lambda)
+    fprintf('  estimated lambdas from %g to %g, median %g\n', ...
+        min(lambdas), max(lambdas), median(lambdas, 'omitnan'))
+end
+nSkipped = nnz(isnan(res{1}(:, 1)));
+if nSkipped > 0
+    bts = warning('off', 'backtrace');
+    warning('CCM:searchlightsSkipped', ...
+        ['%d of %d searchlights skipped: too many voxels ' ...
+        'for the residual degrees of freedom. Results are NaN.'], ...
+        nSkipped, numel(ps))
+    warning(bts)
+end
 
 % save results
 for i = 1 : numel(nResults)
@@ -129,9 +157,17 @@ volume(misc.mask) = ps;
 fn = fullfile(modelDir, 'VPSL.nii');
 spmWriteImage(volume, fn, misc.mat, 'descrip', 'voxels per searchlight')
 
+% save shrinkage parameters as image
+if isnan(nvargs.lambda)
+    volume = nan(size(misc.mask));
+    volume(misc.mask) = lambdas;
+    fn = fullfile(modelDir, 'lambda.nii');
+    spmWriteImage(volume, fn, misc.mat, 'descrip', 'shrinkage parameters')
+end
+
 % save analysis parameters
 save(fullfile(modelDir, 'ccmSearchlightParams.mat'), '-struct', 'params')
 
 
-% Copyright © 2013–2023 Carsten Allefeld
+% Copyright © 2013–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later

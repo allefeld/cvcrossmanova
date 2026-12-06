@@ -55,7 +55,7 @@ classdef Analysis < handle & matlab.mixin.Scalar
             [obj.L, obj.m] = size(obj.sessionsA);
             % check
             assert(isequaln([obj.L, obj.m], size(obj.sessionsB)), ...
-                "cvcrossmanova:sessionssize", ...
+                "CCM:sessionssize", ...
                 "sessionsA and sessionsB must have the same size.")
 
             % characterize contrasts & check
@@ -63,10 +63,10 @@ classdef Analysis < handle & matlab.mixin.Scalar
             obj.dimensionB = rank(obj.CB);
             % check
             assert(size(CA, 2) == size(CB, 2), ...
-                "cvcrossmanova:subcontrasts", ...
+                "CCM:subcontrasts", ...
                 "CA and CB must have the same number of subcontrasts (columns).")
             if obj.dimensionA ~= obj.dimensionB
-                warning("cvcrossmanova:ranks", ...
+                warning("CCM:ranks", ...
                     "CA and CB should have the same rank.")
             end
 
@@ -76,11 +76,11 @@ classdef Analysis < handle & matlab.mixin.Scalar
             obj.normAB = sum(CBpCA(:) .^ 2);
             % check
             if obj.dimensionAB < min(obj.dimensionA, obj.dimensionB)
-                warning("cvcrossmanova:preservedim", ...
+                warning("CCM:preservedim", ...
                     "CA → CB should preserve dimensionality.")
             end
             if abs(obj.normAB / obj.dimensionAB - 1) > 1e-14
-                warning("cvcrossmanova:preservevar", ...
+                warning("CCM:preservevar", ...
                     "CA → CB should preserve variance.")
             end
 
@@ -302,5 +302,5 @@ classdef Analysis < handle & matlab.mixin.Scalar
 
 end
 
-% Copyright © 2023-24 Carsten Allefeld
+% Copyright © 2023-26 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later

@@ -187,6 +187,7 @@ classdef ModeledData < handle & matlab.mixin.Scalar
                 imagesc(X)
                 set(gca, 'XTick', 1 : obj.qs(k))
                 set(gca, 'XTickLabel', obj.names{k})
+                title(sprintf('Session %d', k))
             end
         end
 
@@ -239,5 +240,5 @@ classdef ModeledData < handle & matlab.mixin.Scalar
 end
 
 
-% Copyright © 2016–2024 Carsten Allefeld
+% Copyright © 2016–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later%d

@@ -49,9 +49,11 @@ if ~exist(VY(1).fname, 'file')
     comPart = comLen - find(diff(...
         [SPMname(end - comLen + 1 : end) == SPMold(end - comLen + 1 : end) 1] ...
         ), 1, 'last');
-    fprintf(2, '  if analysis and data folders were moved together, try\n');
-    fprintf(2, '    spm_changepath(''%s'', ''%s'', ''%s'')\n', ...
-        modelDir, SPMold(1 : end - comPart), SPMname(1 : end - comPart));
+    warning('CCM:dataNotFound', ...
+        ['Data file %s not found. If the analysis and data folders ' ...
+        'were moved together, try\n  spm_changepath(''%s'', ''%s'', ''%s'')'], ...
+        VY(1).fname, modelDir, ...
+        SPMold(1 : end - comPart), SPMname(1 : end - comPart));
 end
 
 % read analysis brain mask image
@@ -132,7 +134,8 @@ if wf
         X = W * X;
         V = W * V * W';
     else
-        fprintf('  * SPM.mat does not define whitening matrix!\n')
+        warning('CCM:noWhitening', ...
+            'SPM.mat does not define a whitening matrix; data are not whitened.')
     end
     % high-pass filter data matrix, design matrix, and nonsphericity
     fprintf('  high-pass-filtering\n')
@@ -182,5 +185,5 @@ misc.rmvi = rmvi;
 misc.wf = wf;
 
 
-% Copyright © 2013–2023 Carsten Allefeld
+% Copyright © 2013–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later

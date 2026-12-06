@@ -22,6 +22,10 @@ if nargin < 2
     mat = eye(3);
 end
 
+if radius == 0
+    radius = eps;
+end
+
 % bounding box for searchlight in voxel space
 %   The searchlight is a sphere in physical space,
 % which in general is an ellipsoid in voxel space.

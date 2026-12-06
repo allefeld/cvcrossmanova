@@ -38,7 +38,7 @@ if (nargin < 2) || isempty(mask)
 end
 if ~islogical(mask)
     if ~isequal(mask, logical(mask))
-        fprintf(2, 'mask converted to logical!\n');
+        warning('CCM:maskConverted', 'Non-logical mask converted to logical.')
     end
     mask = logical(mask);
 end
@@ -85,8 +85,13 @@ for vi = 1 : nVols
         y = spm_read_vols(V(vi));
         Y(vi, :) = y(maskInd);
         if ~reported  % not yet reported fallback message?
-            fprintf(2, ['error accessing memory-mapped data, ' ...
-                'falling back on spm_read_vols!\n']);
+            % end progress line, so its redraw doesn't erase the warning
+            if ~isempty(line)
+                fprintf('\n')
+                line = '';
+            end
+            warning('CCM:memoryMapFallback', ['Error accessing ' ...
+                'memory-mapped data, falling back on spm_read_vols.'])
             reported = true;
         end
     end

@@ -1,17 +1,24 @@
-function [res, ps] = runSearchlight(checkpoint, PSL, mask, ccm)
+function [res, ps, lambdas] = runSearchlight(checkpoint, PSL, mask, ccm, lambda)
 
-% apply object methods to data contained in a sliding spherical window
+% apply CvCrossManova methods to data contained in a sliding spherical window
 %
-% [res, p] = runSearchlight(checkpoint, PSL, mask, ccm)
+% [res, ps, lambdas] = runSearchlight(checkpoint, PSL, mask, ccm, lambda)
 %
 % checkpoint:   name for checkpoint file ([] to disable checkpointing)
 % PSL:          prototype searchlight, 3-dimensional array
 %               positive values indicate membership, value 2 indicates center
 % mask:         3-dimensional logical array indicating which voxels to use
-% ccm:          object providing `nResults` and `runAnalyses` methods
-% res:          cell array with one cell for each analysis included in `cm`,
+% ccm:          CvCrossManova providing `nResults`, `runAnalyses`, and
+%               `optimizeLambda` methods
+% lambda:       amount of shrinkage regularization, or NaN to estimate optimal
+% res:          cell array with one cell for each analysis included in `ccm`,
 %               each containing an array of size mask voxels × results.
-% p:            number of voxels in each searchlight, column vector
+%               NaN where a searchlight has too many voxels for the
+%               residual degrees of freedom (`CCM:insufficientDf`).
+% ps:           number of voxels in each searchlight,
+%               array of size mask voxels × 1
+% lambdas:      shrinkage parameter in each searchlight,
+%               array of size mask voxels × 1, NaN where estimation failed
 %
 % Intermediate results are saved at regular intervals to the checkpoint
 % file, if its name is given. If the checkpoint file already exists, its
@@ -50,6 +57,7 @@ res = arrayfun(@(x) nan(nMaskVoxels, x), ccm.nResults(), ...
     'UniformOutput', false);
 nAnalyses = size(res, 2);
 ps = nan(nMaskVoxels, 1);
+lambdas = nan(nMaskVoxels, 1);
 
 % for progress report
 tic
@@ -76,7 +84,8 @@ while c3 < vdim(3)                  % third volume index (slowest)
                 if cmi == 1
                     % if it exists
                     if exist(checkpoint, 'file')
-                        load(checkpoint, 'c1', 'c2', 'c3', 'cmi', 'res', 'ps')
+                        load(checkpoint, ...
+                            'c1', 'c2', 'c3', 'cmi', 'res', 'ps', 'lambdas')
                         progressReport('loaded checkpoint file')
                     end
                 end
@@ -86,7 +95,8 @@ while c3 < vdim(3)                  % third volume index (slowest)
                 if (nt - t > 30)    % every 30 s
                     t = nt;
                     if ~isempty(checkpoint) && (cmi < nMaskVoxels)
-                        save(checkpoint, 'c1', 'c2', 'c3', 'cmi', 'res', 'ps')
+                        save(checkpoint, ...
+                            'c1', 'c2', 'c3', 'cmi', 'res', 'ps', 'lambdas')
                     end
                     progressReport()
                 end
@@ -102,14 +112,29 @@ while c3 < vdim(3)                  % third volume index (slowest)
                 vi = vi(mask(vi));
                 %   mask indices of within-mask searchlight voxels
                 mi = vol2mi(vi);
-                %   call CvCrossManova object method to run analyses
-                Ds = ccm.runAnalyses(mi);
-                % store results at center voxel
+                %   store number of voxels within searchlight
+                ps(cmi) = numel(mi);
+                %   call CvCrossManova object methods to run analyses
+                try
+                    lam = lambda;
+                    if isnan(lam)
+                        lam = ccm.optimizeLambda(mi);
+                    end
+                    %   store shrinkage parameter
+                    lambdas(cmi) = lam;
+                    Ds = ccm.runAnalyses(mi, lambda=lam);
+                catch ME
+                    if ME.identifier ~= "CCM:insufficientDf"
+                        rethrow(ME)
+                    end
+                    % too many voxels: results stay NaN,
+                    % and lambda too if estimation failed
+                    continue
+                end
+                %   store results at center voxel
                 for i = 1 : nAnalyses
                     res{i}(cmi, :) = Ds{i};
                 end
-                % store number of voxels within searchlight
-                ps(cmi) = numel(mi);
             end
 
         end
@@ -138,5 +163,5 @@ end
 end
 
 
-% Copyright © 2013–2023 Carsten Allefeld
+% Copyright © 2013–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later
