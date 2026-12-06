@@ -25,7 +25,10 @@ function ccmSearchlight(modelDir, radius, analyses, nvargs)
 % regularization applied to the estimate of the error covariance matrix. The
 % small default value of 10^−8^ is intended to ensure numerical
 % stability, but a larger value may give better results. Use the value
-% `NaN` for automatic estimation of the optimal value per searchlight.
+% `NaN` for automatic estimation of the optimal value per searchlight. This
+% is slower; alternatively, a fixed value can be obtained from
+% representative data, e.g. as the median of `lambda.nii` from an earlier
+% run, or by `ccmRegion` with `lambda = NaN` on a representative region.
 %
 % Analysis results are written to image files in the same directory
 % `modelDir`, with names of the form `spmD_A####_P####.nii`. The number
@@ -41,17 +44,21 @@ function ccmSearchlight(modelDir, radius, analyses, nvargs)
 % they are written to an image file `lambda.nii`.
 %
 % The searchlight procedure includes a checkpointing mechanism:
-% Intermediate results are saved to a file `ccmsCheckpoint….mat`, where `…`
-% stands for a 32-digit hexadecimal checksum of the analysis parameters. If
-% a run of `ccmSearchlight` is interrupted, running it again recovers
-% partial results from the checkpoint file and continues from there. Note
-% that checkpointing only works if *all* analysis parameters remain
+% Intermediate results are saved to a file `ccmSearchlightCheckpoint….mat`,
+% where `…` stands for a 32-digit hexadecimal checksum of the analysis
+% parameters. If a run of `ccmSearchlight` is interrupted, running it again
+% recovers partial results from the checkpoint file and continues from there.
+% Note that checkpointing only works if *all* analysis parameters remain
 % identical. In particular, if the analysis includes randomly selected
 % permutations, make sure to initialize Matlab's random number generator
 % before the selection.
 %
-% Within the analysis mask, a value of `NaN` in `spmD_A####_P####.nii` or
-% `lambda.nii` means there was insufficient data for estimation or optimization.
+% A searchlight is skipped if it contains too many voxels for the residual
+% degrees of freedom (see [Errors and
+% warnings](#errors-and-warnings)). Its results are then `NaN`,
+% and the warning `CCM:searchlightsSkipped` reports the number of skipped
+% searchlights. In `lambda.nii`, `NaN` means that the estimation of `lambda`
+% failed.
 
 
 arguments
@@ -114,7 +121,7 @@ end
 % run searchlight
 fprintf('\ncomputing Cross-validated (Cross-) MANOVA\n')
 disp(ccm)
-fprintf('  running searchlight of radius %d %s (%d voxels)\n', ...
+fprintf('  running searchlight of radius %g %s (%d voxels)\n', ...
     radius, unit, nnz(PSL))
 fprintf('  intermediate results are saved to\n')
 fprintf('      %s\n', checkpoint)

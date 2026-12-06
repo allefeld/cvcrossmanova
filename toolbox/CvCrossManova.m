@@ -40,10 +40,14 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
 
             % determine number of analyses
             obj.nAnalyses = numel(analyses);
-            assert(all(cellfun(@(x) isa(x, 'Analysis'), analyses)), ...
-                "analyses must contain Analysis objects.")
-            assert(all(cellfun(@(x) x.m, analyses) == modeledData.m), ...
-                "Number of sessions of modeledData and analyses must match.");
+            if ~all(cellfun(@(x) isa(x, 'Analysis'), analyses))
+                error("CCM:invalidAnalyses", ...
+                    "analyses must contain Analysis objects.")
+            end
+            if ~all(cellfun(@(x) x.m, analyses) == modeledData.m)
+                error("CCM:sessionsMismatch", ...
+                    "Number of sessions of modeledData and analyses must match.")
+            end
 
             % check estimability of contrasts w.r.t. design matrices
             [estimability, problems] = obj.checkEstimability();
@@ -97,6 +101,12 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
             md = obj.modeledData;
             m = md.m;
             lambda = nvargs.lambda;
+
+            % check regularization parameter
+            if ~(lambda >= 0 && lambda <= 1)
+                error("CCM:invalidLambda", ...
+                    "lambda must be a value between 0 and 1.")
+            end
 
             % check degrees of freedom
             if sum(md.fs) - numel(vi) - 3 <= 0
@@ -363,8 +373,6 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
             % `disp(ccm)` or simply `ccm` without semicolon to
             % get the same output.
 
-            % TODO make more informative using regressor labels if available
-
             % prepare information string
             str = "  CvCrossManova:";
             str = str + sprintf("\n    ModeledData:");
@@ -387,5 +395,5 @@ classdef CvCrossManova < handle & matlab.mixin.Scalar
 
 end
 
-% Copyright © 2016–26 Carsten Allefeld
+% Copyright © 2016–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later

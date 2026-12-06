@@ -48,23 +48,26 @@ classdef Analysis < handle & matlab.mixin.Scalar
             obj.sessionsA = sessionsA;
             obj.sessionsB = sessionsB;
 
-            % TODO check whether sessionsA and sessionsB overlap in any fold
-            % TODO check whether CB = P CA; isequal(sortrows(CA), sortrows(CB))
-
             % determine number of folds and sessions
             [obj.L, obj.m] = size(obj.sessionsA);
             % check
-            assert(isequaln([obj.L, obj.m], size(obj.sessionsB)), ...
-                "CCM:sessionssize", ...
-                "sessionsA and sessionsB must have the same size.")
+            if ~isequal([obj.L, obj.m], size(obj.sessionsB))
+                error("CCM:sessionsSize", ...
+                    "sessionsA and sessionsB must have the same size.")
+            end
+            if any(obj.sessionsA & obj.sessionsB, "all")
+                error("CCM:sessionsOverlap", ...
+                    "sessionsA and sessionsB must not overlap within a fold.")
+            end
 
             % characterize contrasts & check
             obj.dimensionA = rank(obj.CA);
             obj.dimensionB = rank(obj.CB);
             % check
-            assert(size(CA, 2) == size(CB, 2), ...
-                "CCM:subcontrasts", ...
-                "CA and CB must have the same number of subcontrasts (columns).")
+            if size(CA, 2) ~= size(CB, 2)
+                error("CCM:subcontrasts", ...
+                    "CA and CB must have the same number of subcontrasts (columns).")
+            end
             if obj.dimensionA ~= obj.dimensionB
                 warning("CCM:ranks", ...
                     "CA and CB should have the same rank.")
@@ -76,11 +79,11 @@ classdef Analysis < handle & matlab.mixin.Scalar
             obj.normAB = sum(CBpCA(:) .^ 2);
             % check
             if obj.dimensionAB < min(obj.dimensionA, obj.dimensionB)
-                warning("CCM:preservedim", ...
+                warning("CCM:preserveDim", ...
                     "CA → CB should preserve dimensionality.")
             end
             if abs(obj.normAB / obj.dimensionAB - 1) > 1e-14
-                warning("CCM:preservevar", ...
+                warning("CCM:preserveVar", ...
                     "CA → CB should preserve variance.")
             end
 
@@ -112,7 +115,10 @@ classdef Analysis < handle & matlab.mixin.Scalar
             end
             maxPerms = nvargs.maxPerms;
 
-            assert(obj.m <= 21, "Too many possible sign permutations to process.")
+            if obj.m > 21
+                error("CCM:tooManySessions", ...
+                    "Too many possible sign permutations to process.")
+            end
 
             % number of sign permutations
             nPerms = 2 ^ obj.m;
@@ -143,7 +149,7 @@ classdef Analysis < handle & matlab.mixin.Scalar
             % Monte Carlo test
             if nPerms > maxPerms
                 fprintf("randomly selecting a subset of %d permutations\n", maxPerms)
-                % neutral permutation (1) + a random sample with replacement
+                % neutral permutation (1) + a random sample without replacement
                 % from permutations 2 : nPerms, for a total of maxPerms
                 ind = [1, randperm(nPerms - 1, maxPerms - 1) + 1];
                 obj.perms = obj.perms(sort(ind), :);
@@ -302,5 +308,5 @@ classdef Analysis < handle & matlab.mixin.Scalar
 
 end
 
-% Copyright © 2023-26 Carsten Allefeld
+% Copyright © 2023–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later

@@ -57,7 +57,9 @@ if ~exist(VY(1).fname, 'file')
 end
 
 % read analysis brain mask image
-assert(isfield(SPM, 'VM'), 'no analysis brain mask in SPM.VM!')
+if ~isfield(SPM, 'VM')
+    error('CCM:noBrainMask', 'SPM.mat does not contain an analysis brain mask (SPM.VM).')
+end
 try
     mask = (spm_read_vols(SPM.VM) > 0);
 catch
@@ -93,8 +95,10 @@ else
             regions{i} = (regions{i} > 0);
         end
         % check whether region mask matches brain mask
-        assert(isequal(size(regions{i}), size(mask)), ...
-            '%s dimensions do not match volume!', regionNames{i})
+        if ~isequal(size(regions{i}), size(mask))
+            error('CCM:regionSize', ...
+                'Dimensions of %s do not match the data volume.', regionNames{i})
+        end
     end
     % concatenate masks into 4-dimensional array
     regions = cat(4, regions{:});
@@ -143,8 +147,10 @@ if wf
     X = spm_filter(SPM.xX.K, X);
     V = spm_filter(SPM.xX.K, spm_filter(SPM.xX.K, V)')';
     % check consistency with SPM's results
-    assert(norm(X - SPM.xX.xKXs.X) < SPM.xX.xKXs.tol)
-    assert(sqrt(sum(sum((V - SPM.xX.V) .^ 2))) < SPM.xX.xKXs.tol)
+    assert(norm(X - SPM.xX.xKXs.X) < SPM.xX.xKXs.tol, ...
+        'Filtered design matrix differs from SPM''s. Please report.')
+    assert(sqrt(sum(sum((V - SPM.xX.V) .^ 2))) < SPM.xX.xKXs.tol, ...
+        'Filtered nonsphericity differs from SPM''s. Please report.')
 end
 
 % extract session-wise data matrix, design matrix, and regressor names
@@ -160,7 +166,8 @@ for si = 1 : m
     % identify columns belonging to session from regressor names
     prefix = sprintf('Sn(%d) ', si);    % session prefix
     cols = find(cellfun(@(x) startsWith(x, prefix), SPM.xX.name));
-    assert(isequal(cols, [SPM.Sess(si).col, SPM.xX.iB(si)]))
+    assert(isequal(cols, [SPM.Sess(si).col, SPM.xX.iB(si)]), ...
+        'Unexpected regressor names in SPM.mat. Please report.')
     % data matrix
     Ys{si} = Y(rows, :);
     % design matrix

@@ -37,8 +37,8 @@ for fi = 1 : nf
 end
 
 % compute contrasts
-cMatrix = cell(nf, 1);
-cName = cell(nf, 1);
+cMatrix = cell(nc, 1);
+cName = cell(nc, 1);
 for ci = 1 : nc
     % contrast matrix
     cMatrix{ci} = 1;
@@ -60,5 +60,5 @@ if nargout == 0
     clear cMatrix cName
 end
 
-% Copyright © 2013–2023 Carsten Allefeld
+% Copyright © 2013–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later

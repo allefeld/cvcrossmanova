@@ -50,7 +50,7 @@ if nargin < 3
 end
 
 if numel(V) > 1
-    error('can only read from single volume!')
+    error('CCM:multipleVolumes', 'Can only read from a single volume.')
 end
 
 % in case the template is an array of volume structs,
@@ -68,6 +68,6 @@ for k = 1 : Vtemplate(1).dim(3)    % for each plane
 end
 
 
-% Copyright © 2016–2023 Carsten Allefeld
+% Copyright © 2016–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later
 

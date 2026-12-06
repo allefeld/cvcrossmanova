@@ -46,7 +46,5 @@ dist = reshape(dist, size(di));
 PSL = (dist <= radius) + (dist == 0);
 
 
-% [dx, dy, dz] = ndgrid(-ceil(radius) : ceil(radius));
-% dist = sqrt(dx .^ 2 + dy .^ 2 + dz .^ 2);
-% 
-% PSL = (dist <= radius) + (dist == 0);
+% Copyright © 2023–2026 Carsten Allefeld
+% SPDX-License-Identifier: GPL-3.0-or-later

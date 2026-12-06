@@ -118,7 +118,6 @@ create(N)
 if (p.scl_slope == 1) && (p.scl_inter == 0)
     N.dat(:) = Y(:);
 else
-    fprintf('b\n')
     N.dat(:) = double(Y(:)) * p.scl_slope + p.scl_inter;
     % It would be better to write to N.raw, but that seems not to be
     % possible. This way we transform from raw values to intended values,
@@ -129,6 +128,6 @@ if nargout == 0
 end
 
 
-% Copyright © 2016–2023 Carsten Allefeld
+% Copyright © 2016–2026 Carsten Allefeld
 % SPDX-License-Identifier: GPL-3.0-or-later
 

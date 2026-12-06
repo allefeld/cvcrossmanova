@@ -32,11 +32,15 @@ function [Ds, ps, lambdas] = ccmRegion(modelDir, regions, analyses, nvargs)
 %
 % `ps` is an array with the numbers of voxels contained in each region.
 %
-% `lambdas` is an array with the shrinkage parameter used for each region –
-% default, specified, or optimized.
+% `lambdas` is an array with the shrinkage parameter used for each region,
+% either the specified or the estimated value.
 %
-% A value of `NaN` in `Ds` or `lambdas` means there was insufficient data
-% for estimation or optimization.
+% A region is skipped if it contains no voxels, or too many voxels for the
+% residual degrees of freedom (see [Errors and
+% warnings](#errors-and-warnings)). Its results in `Ds` are then
+% `NaN`, and the warning `CCM:regionsSkipped` lists the skipped regions. Its
+% value in `lambdas` is `NaN` if it contains no voxels or the estimation of
+% `lambda` failed.
 
 
 arguments

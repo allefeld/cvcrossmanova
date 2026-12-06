@@ -83,7 +83,7 @@ while c3 < vdim(3)                  % third volume index (slowest)
                 % load checkpoint file at (re-) start and progress report 
                 if cmi == 1
                     % if it exists
-                    if exist(checkpoint, 'file')
+                    if ~isempty(checkpoint) && exist(checkpoint, 'file')
                         load(checkpoint, ...
                             'c1', 'c2', 'c3', 'cmi', 'res', 'ps', 'lambdas')
                         progressReport('loaded checkpoint file')

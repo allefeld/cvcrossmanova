@@ -121,6 +121,68 @@ The logical parameter `wf` of [`ccmRegion`](#ccmregion), [`ccmSearchlight`](#ccm
 It is recommended to keep the default value. While the pattern distinctness and pattern stability estimators should still be unbiased because the residual degrees of freedom are adjusted, not whitening will lead to decreased precision and not filtering will retain low-frequency signal components which may act as a confound for experimental effects.
 :::
 
+### Errors and warnings
+
+Errors and warnings issued by the toolbox have identifiers beginning with `CCM:`. Matlab shows only the message and the function where the problem was detected, which may be an internal function called by the one you used. The list below therefore gives the message along with the identifier. For an error, the identifier can be retrieved with `MException.last.identifier`, for a warning with `[~, id] = lastwarn`. The identifier can also be used to catch an error or to turn off a warning.
+
+#### Errors
+
+`CCM:insufficientDf`
+:   *Too many variables (…) for the residual degrees of freedom (…).* The number of dependent variables *p* (voxels) is too large for the residual degrees of freedom *f* summed across sessions: the analysis requires ∑*f* − *p* − 3 > 0. Estimating `lambda` holds out one session at a time, so it requires ∑*f* − max *f* − *p* − 3 > 0. [`ccmRegion`](#ccmregion) and [`ccmSearchlight`](#ccmsearchlight) do not throw this error; instead they skip the region or searchlight and issue a warning (see below).
+
+`CCM:invalidLambda`
+:   *lambda must be a value between 0 and 1.* `lambda` is outside the allowed range. [`ccmRegion`](#ccmregion) and [`ccmSearchlight`](#ccmsearchlight) additionally accept `NaN`.
+
+`CCM:invalidAnalyses`
+:   *analyses must contain Analysis objects.*
+
+`CCM:sessionsMismatch`
+:   *Number of sessions of … and … must match.* The arguments of [`ModeledData`](#modeleddata) disagree on the number of sessions, or the [`Analysis`](#analysis) objects disagree with the `ModeledData` object.
+
+`CCM:sizeMismatch`
+:   The data matrices, design matrices and regressor names passed to [`ModeledData`](#modeleddata) do not have consistent sizes within or between sessions.
+
+`CCM:sessionsSize`
+:   *sessionsA and sessionsB must have the same size.*
+
+`CCM:sessionsOverlap`
+:   *sessionsA and sessionsB must not overlap within a fold.* A session is used for both 'training' and 'validation' in the same fold, which would defeat cross-validation.
+
+`CCM:subcontrasts`
+:   *CA and CB must have the same number of subcontrasts (columns).*
+
+`CCM:tooManySessions`
+:   *Too many possible sign permutations to process.* [`addPermutations`](#analysis.addpermutations) supports at most 21 sessions.
+
+`CCM:noBrainMask`
+:   *SPM.mat does not contain an analysis brain mask (SPM.VM).* The SPM model has probably not been estimated.
+
+`CCM:regionSize`
+:   *Dimensions of … do not match the data volume.* A region mask given as an array has different dimensions than the fMRI data. Region masks given as filenames are resampled to the voxel grid of the data automatically.
+
+`CCM:multipleVolumes`
+:   *Can only read from a single volume.* A region mask file contains more than one volume.
+
+#### Warnings
+
+`CCM:regionsSkipped`, `CCM:searchlightsSkipped`
+:   *… regions skipped … / … searchlights skipped …* Some regions or searchlights contained no voxels, or too many voxels for the residual degrees of freedom (see `CCM:insufficientDf` above). Their results are `NaN`.
+
+`CCM:notEstimable`
+:   *Some contrasts are not estimable.* A table of estimability per session and contrast follows. Results involving an inestimable contrast are meaningless; check contrasts and design matrices.
+
+`CCM:ranks`, `CCM:preserveDim`, `CCM:preserveVar`
+:   *CA and CB should have the same rank.* / *CA → CB should preserve dimensionality.* / *CA → CB should preserve variance.* The 'training' and 'validation' contrasts are not compatible in the expected way, so the result may not be interpretable as pattern distinctness or stability (see [Pattern distinctness vs pattern stability](#pattern-distinctness-vs-pattern-stability)).
+
+`CCM:dataNotFound`
+:   *Data file … not found.* The data files referenced by `SPM.mat` are not at the recorded location. If analysis and data folders were moved together, the message suggests a call to `spm_changepath` to update `SPM.mat`.
+
+`CCM:noWhitening`
+:   *SPM.mat does not define a whitening matrix; data are not whitened.*
+
+`CCM:memoryMapFallback`
+:   *Error accessing memory-mapped data, falling back on spm_read_vols.* Reading the data will be slower; results are not affected.
+
 
 ```{matlab}
 %| output: asis

@@ -7,8 +7,8 @@ classdef ModeledData < handle & matlab.mixin.Scalar
     % within a `CvCrossManova` object.
 
     properties
-        Xs      % cell array of per-session data matrices, observations × independent variables
-        Ys      % cell array of per-session design matrices, observations × dependent variables
+        Ys      % cell array of per-session data matrices, observations × dependent variables
+        Xs      % cell array of per-session design matrices, observations × independent variables
         fs      % array of per-session residual degrees of freedom
         m       % number of sessions 
         ns      % array of per-session numbers of observations
@@ -62,18 +62,24 @@ classdef ModeledData < handle & matlab.mixin.Scalar
 
             % determine number of sessions
             obj.m = numel(obj.Ys);
-            assert(obj.m == numel(obj.Xs), ...
-                "Number of sessions of Ys and Xs must match.");
+            if obj.m ~= numel(obj.Xs)
+                error("CCM:sessionsMismatch", ...
+                    "Number of sessions of Ys and Xs must match.")
+            end
 
             % determine number of observations for each session
             obj.ns = cellfun(@(x) size(x, 1), obj.Ys);
-            assert(isequal(obj.ns, cellfun(@(x) size(x, 1), obj.Xs)), ...
-                "Number of rows of Ys and Xs must match in each session.");
+            if ~isequal(obj.ns, cellfun(@(x) size(x, 1), obj.Xs))
+                error("CCM:sizeMismatch", ...
+                    "Number of rows of Ys and Xs must match in each session.")
+            end
 
             % determine number of dependent variables
             obj.p = size(obj.Ys{1}, 2);
-            assert(all(cellfun(@(x) size(x, 2), obj.Ys) == obj.p), ...
-                "Number of columns must match between sessions of Ys.");
+            if ~all(cellfun(@(x) size(x, 2), obj.Ys) == obj.p)
+                error("CCM:sizeMismatch", ...
+                    "Number of columns must match between sessions of Ys.")
+            end
 
             % determine numbers of independent variables
             obj.qs = cellfun(@(x) size(x, 2), obj.Xs);
@@ -82,18 +88,24 @@ classdef ModeledData < handle & matlab.mixin.Scalar
             if isempty(obj.fs)
                 obj.fs = obj.ns - cellfun(@rank, obj.Xs);
             end
-            assert(obj.m == numel(obj.fs), ...
-                "Number of sessions of Ys and fs must match.");
+            if obj.m ~= numel(obj.fs)
+                error("CCM:sessionsMismatch", ...
+                    "Number of sessions of Ys and fs must match.")
+            end
 
             % if not specified, assign names to independent variables
             if isempty(obj.names)
                 obj.names = arrayfun(@(q) compose("reg(%d)", 1 : q), ...
                     obj.qs, 'UniformOutput', false);
             end
-            assert(obj.m == numel(obj.names), ...
-                "Number of sessions of Ys and names must match.");
-            assert(isequal(cellfun(@numel, obj.names), obj.qs), ...
-                "Numbers of independent variables and names must match in each session.")
+            if obj.m ~= numel(obj.names)
+                error("CCM:sessionsMismatch", ...
+                    "Number of sessions of Ys and names must match.")
+            end
+            if ~isequal(cellfun(@numel, obj.names), obj.qs)
+                error("CCM:sizeMismatch", ...
+                    "Numbers of independent variables and names must match in each session.")
+            end
 
             % estimate GLM parameters and errors for each session
             obj.hBetas = cell(1, obj.m);
@@ -112,8 +124,6 @@ classdef ModeledData < handle & matlab.mixin.Scalar
             % This method overrides Matlab's `disp`, so you can also use
             % `disp(modeledData)` or simply `modeledData` without semicolon
             % to get the same output.
-
-            % TODO make more informative using regressor names if available
 
             % prepare information string
             str = sprintf("  ModeledData:");
@@ -150,7 +160,7 @@ classdef ModeledData < handle & matlab.mixin.Scalar
         function fig = show(obj, nvargs)
             % graphically display information about the object
             %
-            % fig = analysis.show(rescale = true)
+            % fig = modeledData.show(rescale = true)
             %
             % This method creates a figure showing the design matrices of
             % all sessions.
@@ -222,6 +232,7 @@ classdef ModeledData < handle & matlab.mixin.Scalar
             % `mask`  logical 3D volume indicating the voxels which dependent variables correspond to
             % `mat`   3D voxel indices to mm transformation matrix
             % `rmvi`  indices of dependent variables corresponding to each region, cell array of arrays
+            % `wf`    whether whitening and high-pass filtering were applied
             % ------  ---------------------------------------------------------------------------------
 
             arguments
@@ -241,4 +252,4 @@ end
 
 
 % Copyright © 2016–2026 Carsten Allefeld
-% SPDX-License-Identifier: GPL-3.0-or-later%d
+% SPDX-License-Identifier: GPL-3.0-or-later
