@@ -68,3 +68,8 @@ done
 
 
 echo
+echo "––– Done –––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––"
+echo
+echo "Check the output in '${OUTPUT_DIR}', then publish it with"
+echo "  uv run quarto publish gh-pages --no-render"
+echo
